@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Product, SquareCatalogProduct, SquareCatalogResponse } from '@/types';
 import { fallbackProducts } from '@/data/products';
-import { supabase } from '@/lib/supabase';
 
-const CACHE_KEY = 'cg_square_catalog';
+// Versioned cache key: any old menu cached under the previous key is ignored,
+// guaranteeing a fresh fetch from Square after catalog/fix changes.
+const CACHE_KEY = 'cg_square_catalog_v2';
+const LEGACY_CACHE_KEY = 'cg_square_catalog';
 // Short TTL: Square is the source of truth, so revalidate frequently.
 const CACHE_TTL = 60 * 1000;
 // Background refresh interval while the page is open.
@@ -89,9 +91,45 @@ function writeCache(products: Product[]) {
 function clearCache() {
   try {
     localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(LEGACY_CACHE_KEY);
   } catch {
     // ignore
   }
+}
+
+// Remove any old cache from the previous (unversioned) key so it can't
+// be read back and displayed instead of the live Square catalog.
+try {
+  localStorage.removeItem(LEGACY_CACHE_KEY);
+} catch {
+  // ignore
+}
+
+/**
+ * Fetches the live Square catalog directly via the public edge function URL.
+ * Bypasses the Supabase helper's invoke() wrapper to avoid any extra request
+ * transformations that can interfere with public (no-JWT) functions.
+ */
+async function fetchSquareCatalog(): Promise<SquareCatalogResponse> {
+  const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-square-catalog`;
+  const resp = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+      'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+    },
+  });
+
+  if (!resp.ok) {
+    const body = await resp.text().catch(() => '');
+    throw new Error(`Square catalog request failed: ${resp.status} ${body}`);
+  }
+
+  const data = (await resp.json()) as SquareCatalogResponse;
+  if (!data?.products) {
+    throw new Error('Square catalog returned no products');
+  }
+  return data;
 }
 
 export function useProducts() {
@@ -120,15 +158,12 @@ export function useProducts() {
     setStatus(force ? 'refreshing' : 'loading');
 
     try {
-      const { data, error } = await supabase.functions.invoke<SquareCatalogResponse>(
-        'get-square-catalog',
-      );
-
-      if (error || !data?.products) throw error || new Error('No products returned');
+      const data = await fetchSquareCatalog();
 
       const mapped = data.products.map(mapSquareProduct).filter((p) => p.variations.length > 0);
 
       if (mapped.length === 0) {
+        console.error('[useProducts] Square catalog returned 0 mapped products');
         setStatus('error');
         return false;
       }
@@ -138,7 +173,11 @@ export function useProducts() {
       hasLoadedLiveRef.current = true;
       setStatus('success');
       return true;
-    } catch {
+    } catch (err) {
+      // Log the real error so it is visible in the browser console — the
+      // previous catch swallowed it silently, making debugging impossible.
+      console.error('[useProducts] Failed to fetch Square catalog:', err);
+
       // Only use the static fallback on the very first load when we have no
       // live data yet. Once we have loaded the live catalog, keep showing the
       // last live products and surface a refresh-error status instead of
