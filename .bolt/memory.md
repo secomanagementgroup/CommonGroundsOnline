@@ -3,7 +3,7 @@
 ## Product intent & audience
 
 - Common Grounds Coffee mobile-friendly landing page with product ordering, customizable milk/quantity options, running order tab, and Square payment integration.
-- Expanding to include Event Inquiry feature for mobile coffee and matcha catering services.
+- Event Inquiry feature for mobile coffee and matcha catering services.
 - Audience: regular coffee customers (ordering) and prospective catering clients (event inquiries).
 - No account creation or booking commitment required for inquiries; no payment to submit inquiry.
 
@@ -31,12 +31,14 @@
 - Server-side validation required in addition to client-side checks.
 - Admin area is password-protected and separate from public ordering experience; supports view, search (name/phone/email/location), filter (status, event date), and status updates.
 - New inquiry triggers admin email notification; inquiry still saved if email delivery fails.
+- Email delivery service: Resend; server-side secret `RESEND_API_KEY` required (managed via Bolt Cloud Secrets, never in client code or `.env`).
+- Admin notification recipient: `commongrounds.cafeco@gmail.com`.
+- Currently using Resend's temporary/sandbox sender address for testing; production should verify a Common Grounds domain in Resend for reliable delivery.
 - Must not disrupt existing menu, ordering, checkout, or payment functionality.
 - Reuse existing components and infrastructure wherever possible.
 
 ## Open questions & assumptions
 
-- Which email address should receive new event inquiry notifications?
 - Single admin account or multiple administrator accounts?
-- Preferred email delivery service, or use existing server-side infrastructure?
 - Specific backend/database and auth implementation details not yet confirmed.
+- When to transition from Resend sandbox sender to verified Common Grounds domain (e.g., `events@yourdomain.com`).
