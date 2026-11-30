@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Product, SquareCatalogProduct, SquareCatalogResponse } from '@/types';
 import { fallbackProducts } from '@/data/products';
 import { supabase } from '@/lib/supabase';
 
 const CACHE_KEY = 'cg_square_catalog';
-const CACHE_TTL = 2 * 60 * 1000;
+// Short TTL: Square is the source of truth, so revalidate frequently.
+const CACHE_TTL = 60 * 1000;
+// Background refresh interval while the page is open.
+const REFRESH_INTERVAL = 5 * 60 * 1000;
+
+export type CatalogStatus = 'idle' | 'loading' | 'refreshing' | 'success' | 'error';
 
 interface CachedCatalog {
   products: Product[];
@@ -90,18 +95,29 @@ function clearCache() {
 }
 
 export function useProducts() {
-  const [products, setProducts] = useState<Product[]>(fallbackProducts);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>(() => {
+    const cached = readCache();
+    return cached?.products ?? fallbackProducts;
+  });
+  const [status, setStatus] = useState<CatalogStatus>('loading');
+  // Tracks whether we have ever successfully loaded the live catalog.
+  // Until we have, an error falls back to the static list; after, an error
+  // keeps the last live products and surfaces a message instead of silently
+  // reverting to stale static data.
+  const hasLoadedLiveRef = useRef(false);
 
   const fetchCatalog = useCallback(async (force: boolean): Promise<boolean> => {
     if (!force) {
       const cached = readCache();
       if (cached && Date.now() - cached.cachedAt < CACHE_TTL) {
         setProducts(cached.products);
-        setLoading(false);
+        hasLoadedLiveRef.current = true;
+        setStatus('success');
         return true;
       }
     }
+
+    setStatus(force ? 'refreshing' : 'loading');
 
     try {
       const { data, error } = await supabase.functions.invoke<SquareCatalogResponse>(
@@ -113,29 +129,64 @@ export function useProducts() {
       const mapped = data.products.map(mapSquareProduct).filter((p) => p.variations.length > 0);
 
       if (mapped.length === 0) {
-        setLoading(false);
+        setStatus('error');
         return false;
       }
 
       writeCache(mapped);
       setProducts(mapped);
-      setLoading(false);
+      hasLoadedLiveRef.current = true;
+      setStatus('success');
       return true;
     } catch {
-      setLoading(false);
+      // Only use the static fallback on the very first load when we have no
+      // live data yet. Once we have loaded the live catalog, keep showing the
+      // last live products and surface a refresh-error status instead of
+      // silently dropping back to the hardcoded list.
+      if (!hasLoadedLiveRef.current) {
+        const cached = readCache();
+        if (cached?.products.length) {
+          setProducts(cached.products);
+          hasLoadedLiveRef.current = true;
+        } else {
+          setProducts(fallbackProducts);
+        }
+      }
+      setStatus('error');
       return false;
     }
   }, []);
 
+  // Initial load: always revalidate against Square.
   useEffect(() => {
-    fetchCatalog(false);
+    void fetchCatalog(false);
+  }, [fetchCatalog]);
+
+  // Refresh when the tab regains focus (user returns to the page).
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchCatalog(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [fetchCatalog]);
+
+  // Periodic background refresh while the page stays open.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchCatalog(false);
+      }
+    }, REFRESH_INTERVAL);
+    return () => window.clearInterval(id);
   }, [fetchCatalog]);
 
   const refresh = useCallback(async () => {
     clearCache();
-    setLoading(true);
     await fetchCatalog(true);
   }, [fetchCatalog]);
 
-  return { products, loading, refresh };
+  return { products, status, refresh };
 }

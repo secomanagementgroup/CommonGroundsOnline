@@ -36,6 +36,8 @@ interface SquareBatchResponse {
   errors?: { code: string; detail: string }[];
 }
 
+// Public catalog endpoint: verify_jwt=false so anonymous visitors can read
+// the live Square catalog. Square credentials stay server-side only.
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });

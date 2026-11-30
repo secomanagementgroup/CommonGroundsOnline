@@ -21,7 +21,7 @@ const ADMIN_EMAIL = 'commongrounds.cafeco@gmail.com';
 
 function App() {
   const cart = useCart();
-  const { products } = useProducts();
+  const { products, status, refresh } = useProducts();
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -62,7 +62,7 @@ function App() {
       <Header cartCount={cart.count} cartTotal={cart.totalCents} onOpenCart={() => setCartOpen(true)} />
       <main>
         <Hero />
-        <MenuSection products={products} onSelect={setActiveProduct} />
+        <MenuSection products={products} onSelect={setActiveProduct} status={status} onRefresh={refresh} />
         <EventInquirySection />
         <OurStory />
       </main>
