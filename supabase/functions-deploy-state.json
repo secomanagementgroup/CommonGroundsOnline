@@ -1,0 +1,21 @@
+{
+  "projectId": "70119537",
+  "functions": {
+    "create-square-checkout": {
+      "hasChanged": false,
+      "hash": "5f2dbaed4f36ee2d01b83a5f278e1d687b5ea6b1327f6a25028f7ae1335b19e0"
+    },
+    "get-square-catalog": {
+      "hasChanged": false,
+      "hash": "5be40f7c03d2cbeb62e2be330c025e718096eb26b58d129c089d9efcd11ced73"
+    },
+    "send-event-inquiry-notification": {
+      "hasChanged": false,
+      "hash": "4d7935a4962c9dc1a0ab7a5ab773f157e43e7eebd2f79fe22adebb2a0da56f2b"
+    },
+    "submit-event-inquiry": {
+      "hasChanged": false,
+      "hash": "3137045a59e1758ac031303f81826cc8e7cc6ccdffbaf34fd599baf731c91395"
+    }
+  }
+}

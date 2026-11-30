@@ -39,6 +39,9 @@ export function Header({ cartCount, cartTotal, onOpenCart }: HeaderProps) {
           <a href="#about" className="transition hover:text-cream-50">
             Our Story
           </a>
+          <a href="#inquiries" className="transition hover:text-cream-50">
+            Event Inquiries
+          </a>
           <a href="#visit" className="transition hover:text-cream-50">
             Visit
           </a>
@@ -90,6 +93,13 @@ export function Header({ cartCount, cartTotal, onOpenCart }: HeaderProps) {
               className="block rounded-xl px-4 py-3 text-sm font-semibold transition hover:bg-cream-100"
             >
               Our Story
+            </a>
+            <a
+              href="#inquiries"
+              onClick={closeMobileMenu}
+              className="block rounded-xl px-4 py-3 text-sm font-semibold transition hover:bg-cream-100"
+            >
+              Event Inquiries
             </a>
             <a
               href="#visit"

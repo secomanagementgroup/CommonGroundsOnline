@@ -24,10 +24,10 @@ export function Hero() {
               Order Now
             </a>
             <a
-              href="#about"
+              href="#inquiries"
               className="inline-flex items-center justify-center rounded-xl border border-cream-400/40 px-6 py-3 font-semibold text-cream-100 transition hover:bg-espresso-900"
             >
-              Our Story
+              Book Us for Your Event
             </a>
           </div>
         </div>

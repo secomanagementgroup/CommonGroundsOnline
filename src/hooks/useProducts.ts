@@ -41,6 +41,7 @@ function mapSquareProduct(sp: SquareCatalogProduct): Product {
       label: v.name,
       size,
       priceCents: v.priceCents,
+      flavor: v.flavor,
       squareVariationId: v.squareVariationId,
     };
   });

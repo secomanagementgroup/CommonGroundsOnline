@@ -1,0 +1,5 @@
+[functions.submit-event-inquiry]
+verify_jwt = false
+
+[functions.send-event-inquiry-notification]
+verify_jwt = false

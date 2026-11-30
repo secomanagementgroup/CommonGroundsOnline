@@ -30,6 +30,7 @@ export interface SquareCatalogProduct {
   variations: {
     squareVariationId: string;
     name: string;
+    flavor?: string;
     priceCents: number;
   }[];
 }

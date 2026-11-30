@@ -1,4 +1,4 @@
-import { Coffee, Mail, Phone, Clock } from 'lucide-react';
+import { Coffee, Mail, Clock } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -46,9 +46,11 @@ export function Footer() {
             </p>
           </div>
         </div>
-        <div className="mt-10 border-t border-espresso-800 pt-6 text-xs text-cream-400/70">
-          © {new Date().getFullYear()} Common Grounds Coffee Co. All rights
-          reserved.
+        <div className="mt-10 flex flex-col gap-3 border-t border-espresso-800 pt-6 text-xs text-cream-400/70 sm:flex-row sm:items-center sm:justify-between">
+          <span>© {new Date().getFullYear()} Common Grounds Coffee Co. All rights reserved.</span>
+          <a href="?admin=1" className="font-semibold transition hover:text-cream-200">
+            Admin sign in
+          </a>
         </div>
       </div>
     </footer>
